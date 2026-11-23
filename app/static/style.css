@@ -1,0 +1,9 @@
+body { font-family: system-ui, sans-serif; background: #f4f8fc; color: #1b2a3a; margin: 0; }
+main { max-width: 860px; margin: 0 auto; padding: 2rem 1rem; }
+form { display: flex; gap: .5rem; }
+input { flex: 1; padding: .7rem; font-size: 1rem; border: 1px solid #9bb; border-radius: 6px; }
+button { padding: .7rem 1.2rem; font-size: 1rem; border: 0; border-radius: 6px; background: #1f6fb5; color: #fff; cursor: pointer; }
+button:disabled { opacity: .6; cursor: wait; }
+#status { min-height: 1.5rem; color: #b00020; }
+figure { margin: 1rem 0; text-align: center; }
+img { max-width: 100%; background: #fff; border-radius: 8px; }

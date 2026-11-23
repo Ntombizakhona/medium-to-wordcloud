@@ -1,0 +1,64 @@
+import base64
+import threading
+import time
+from collections import defaultdict, deque
+
+from flask import Flask, jsonify, render_template, request
+
+from . import cloud, medium
+
+RATE_LIMIT = 10  # requests
+RATE_WINDOW = 60  # seconds
+
+
+def create_app() -> Flask:
+    app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = 4096
+    hits: dict[str, deque] = defaultdict(deque)
+    lock = threading.Lock()
+
+    def limited(ip: str) -> bool:
+        now = time.monotonic()
+        with lock:
+            q = hits[ip]
+            while q and now - q[0] > RATE_WINDOW:
+                q.popleft()
+            if len(q) >= RATE_LIMIT:
+                return True
+            q.append(now)
+            return False
+
+    @app.after_request
+    def security_headers(resp):
+        resp.headers["Content-Security-Policy"] = (
+            "default-src 'none'; script-src 'self'; style-src 'self'; "
+            "img-src 'self' data:; connect-src 'self'; base-uri 'none'; "
+            "form-action 'none'; frame-ancestors 'none'"
+        )
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["Referrer-Policy"] = "no-referrer"
+        resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        resp.headers["Cache-Control"] = "no-store" if request.path.startswith("/api") else resp.headers.get("Cache-Control", "")
+        return resp
+
+    @app.get("/")
+    def index():
+        return render_template("index.html")
+
+    @app.get("/healthz")
+    def healthz():
+        return {"status": "ok"}
+
+    @app.post("/api/cloud")
+    def make_cloud():
+        if limited(request.remote_addr or "unknown"):
+            return jsonify(error="Too many requests. Please wait a minute."), 429
+        data = request.get_json(silent=True) or {}
+        try:
+            title, text = medium.get_article(data.get("url", ""))
+        except medium.MediumError as e:
+            return jsonify(error=str(e)), 400
+        png = cloud.render_png(text)
+        return jsonify(title=title, image="data:image/png;base64," + base64.b64encode(png).decode())
+
+    return app

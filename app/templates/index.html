@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Medium to Word Cloud</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <h1>Medium to Word Cloud</h1>
+    <p>Paste a public Medium article URL and get its words as a cloud.</p>
+    <form id="form">
+      <input id="url" type="url" required maxlength="2048"
+             placeholder="https://medium.com/@author/article-title-123abc" aria-label="Medium article URL">
+      <button id="go" type="submit">Generate</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <figure id="result" hidden>
+      <img id="img" alt="Word cloud of the article">
+      <figcaption id="caption"></figcaption>
+      <a id="download" download="wordcloud.png">Download PNG</a>
+    </figure>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
