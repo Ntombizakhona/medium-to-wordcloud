@@ -3,23 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
   <title>Medium to Word Cloud</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+  <div class="bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
   <main>
-    <h1>Medium to Word Cloud</h1>
-    <p>Paste a public Medium article URL and get its words as a cloud.</p>
-    <form id="form">
-      <input id="url" type="url" required maxlength="2048"
-             placeholder="https://medium.com/@author/article-title-123abc" aria-label="Medium article URL">
-      <button id="go" type="submit">Generate</button>
-    </form>
-    <p id="status" role="status" aria-live="polite"></p>
-    <figure id="result" hidden>
+    <section class="glass card">
+      <p class="eyebrow">Medium &rarr; Word Cloud</p>
+      <h1>See what an article is really about.</h1>
+      <p class="lead">Paste a public Medium article URL and get its words as a cloud.</p>
+      <form id="form">
+        <input id="url" type="url" required maxlength="2048"
+               placeholder="https://medium.com/@author/article-title-123abc" aria-label="Medium article URL">
+        <button id="go" type="submit">Generate</button>
+      </form>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+    <figure id="result" class="glass card" hidden>
       <img id="img" alt="Word cloud of the article">
-      <figcaption id="caption"></figcaption>
-      <a id="download" download="wordcloud.png">Download PNG</a>
+      <figcaption>
+        <span id="caption"></span>
+        <a id="download" class="ghost" download="wordcloud.png">Download PNG</a>
+      </figcaption>
     </figure>
   </main>
   <script src="/static/app.js"></script>

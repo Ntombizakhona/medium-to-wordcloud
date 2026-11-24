@@ -27,21 +27,27 @@ def cloud_mask() -> np.ndarray:
     return np.array(img)
 
 
-PALETTE = ["#0b3c75", "#1560a8", "#1f6fb5", "#2e86c1", "#3a7ca5", "#16425b"]
+# Monochrome shades on white. All are dark enough to read on the light background.
+PALETTE = ["#000000", "#1a1a1a", "#333333", "#4d4d4d", "#666666"]
 
 
 def _color(word, font_size, position, orientation, random_state=None, **kwargs):
+    # Largest words are pure black; smaller ones get a stable grey by hash.
+    if font_size >= 60:
+        return PALETTE[0]
     return PALETTE[zlib.crc32(word.encode()) % len(PALETTE)]
 
 
 def render_png(text: str) -> bytes:
+    # Medium uses curly apostrophes; normalise so "don’t" matches the "don't" stopword.
+    text = text.replace("\u2019", "'").replace("\u2018", "'")
     wc = WordCloud(
         width=WIDTH,
         height=HEIGHT,
         mask=cloud_mask(),
         background_color="white",
         color_func=_color,
-        regexp=r"[A-Za-z][A-Za-z'’-]{2,}",  # words of 3+ letters; drops "e", "g" from "e.g."
+        regexp=r"[A-Za-z][A-Za-z'-]{2,}",  # words of 3+ letters; drops "e", "g" from "e.g."
         stopwords=STOPWORDS | EXTRA_STOPWORDS,
         max_words=200,
         collocations=False,
