@@ -3,7 +3,7 @@ import io
 import zlib
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from wordcloud import STOPWORDS, WordCloud
 
 WIDTH, HEIGHT = 1200, 760
@@ -41,11 +41,14 @@ def _color(word, font_size, position, orientation, random_state=None, **kwargs):
 def render_png(text: str) -> bytes:
     # Medium uses curly apostrophes; normalise so "don’t" matches the "don't" stopword.
     text = text.replace("\u2019", "'").replace("\u2018", "'")
+    mask = cloud_mask()
     wc = WordCloud(
         width=WIDTH,
         height=HEIGHT,
-        mask=cloud_mask(),
+        mask=mask,
         background_color="white",
+        contour_width=3,  # thin outline around the cloud shape
+        contour_color="#bdbdbd",
         color_func=_color,
         regexp=r"[A-Za-z][A-Za-z'-]{2,}",  # words of 3+ letters; drops "e", "g" from "e.g."
         stopwords=STOPWORDS | EXTRA_STOPWORDS,
@@ -54,5 +57,30 @@ def render_png(text: str) -> bytes:
         random_state=42,
     ).generate(text)
     buf = io.BytesIO()
-    wc.to_image().save(buf, format="PNG")
+    _add_depth(wc.to_image(), mask).save(buf, format="PNG")
     return buf.getvalue()
+
+
+PAD = 40  # room around the cloud for the shadow to spread into
+SHADOW_DROP = 18  # how far the shadow sits below the cloud, in px
+
+
+def _add_depth(img: Image.Image, mask: np.ndarray) -> Image.Image:
+    """Give the flat cloud a 3D look: soft drop shadow plus a faint bottom shade."""
+    # Silhouette of the cloud, widened slightly so the outline is included.
+    inside = Image.fromarray(np.where(mask == 0, 255, 0).astype(np.uint8))
+    inside = inside.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(1))
+
+    # Darken the cloud gently toward the bottom so it reads as rounded.
+    shade = Image.linear_gradient("L").resize((WIDTH, HEIGHT)).point(lambda v: 255 - int(v * 0.07))
+    img = ImageChops.multiply(img.convert("RGB"), Image.merge("RGB", [shade] * 3))
+
+    w, h = WIDTH + 2 * PAD, HEIGHT + 2 * PAD + SHADOW_DROP
+    shadow = Image.new("L", (w, h), 0)
+    shadow.paste(inside, (PAD, PAD + SHADOW_DROP))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(16)).point(lambda v: int(v * 0.35))
+
+    canvas = Image.new("RGB", (w, h), "white")
+    canvas.paste((0, 0, 0), (0, 0, w, h), shadow)
+    canvas.paste(img, (PAD, PAD), inside)
+    return canvas

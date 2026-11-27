@@ -1,9 +1,11 @@
 import base64
+import os
 import threading
 import time
 from collections import defaultdict, deque
 
 from flask import Flask, jsonify, render_template, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import cloud, medium
 
@@ -14,6 +16,13 @@ RATE_WINDOW = 60  # seconds
 def create_app() -> Flask:
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 4096
+
+    # Number of reverse proxies in front of the app (nginx on Elastic Beanstalk = 1).
+    # Only then is X-Forwarded-For trusted for the client IP. Default 0: never trust it.
+    proxies = int(os.environ.get("TRUSTED_PROXIES", "0"))
+    if proxies > 0:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxies, x_proto=proxies)
+
     hits: dict[str, deque] = defaultdict(deque)
     lock = threading.Lock()
 
@@ -58,7 +67,10 @@ def create_app() -> Flask:
             title, text = medium.get_article(data.get("url", ""))
         except medium.MediumError as e:
             return jsonify(error=str(e)), 400
-        png = cloud.render_png(text)
+        try:
+            png = cloud.render_png(text)
+        except ValueError:  # wordcloud raises this when no words survive filtering
+            return jsonify(error="The article has no usable words for a cloud."), 400
         return jsonify(title=title, image="data:image/png;base64," + base64.b64encode(png).decode())
 
     return app

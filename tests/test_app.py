@@ -47,6 +47,26 @@ def test_api_error():
     assert r.status_code == 400
 
 
+def test_proxy_ip_only_trusted_when_configured(monkeypatch):
+    monkeypatch.setattr(medium, "get_article", lambda url: ("T", "alpha beta gamma " * 50))
+    spoof = lambda c, ip: c.post("/api/cloud", json={"url": "x"}, headers={"X-Forwarded-For": ip}).status_code
+
+    # Default: the header is ignored, so changing it cannot dodge the limit.
+    c = create_app().test_client()
+    assert [spoof(c, f"1.1.1.{i}") for i in range(11)][-1] == 429
+
+    # Behind one proxy: each forwarded IP gets its own limit.
+    monkeypatch.setenv("TRUSTED_PROXIES", "1")
+    c = create_app().test_client()
+    assert all(spoof(c, f"1.1.1.{i}") == 200 for i in range(11))
+
+
+def test_no_usable_words_returns_400(monkeypatch):
+    monkeypatch.setattr(medium, "get_article", lambda url: ("T", "a b c " * 50))
+    r = create_app().test_client().post("/api/cloud", json={"url": "x"})
+    assert r.status_code == 400
+
+
 def test_rate_limit(monkeypatch):
     monkeypatch.setattr(medium, "get_article", lambda url: ("T", "a b c " * 50))
     c = create_app().test_client()

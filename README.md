@@ -37,11 +37,13 @@ docker run --rm -p 8000:8000 medium-wordcloud
 - Strict Content-Security-Policy (no inline scripts or styles), HSTS, `nosniff`, no referrer.
 - In-memory rate limit of 10 requests per minute per client IP. This is per process, so put a shared limiter (WAF or gateway) in front for multi-instance deployments.
 - The container runs as a non-root user.
-- Behind a proxy or load balancer, `request.remote_addr` is the proxy's address. Configure `ProxyFix` for your proxy before relying on the rate limit.
+- Behind proxies, set the `TRUSTED_PROXIES` environment variable to the number of proxies in front of the app. The app then reads the client IP from `X-Forwarded-For`. The default is `0`, which ignores the header so clients can't spoof their IP.
 
 ## Deploying
 
-The app is a single container listening on port 8000 with a `/healthz` endpoint, so it runs on any container platform. On AWS, App Runner or ECS Fargate behind an Application Load Balancer both fit. TLS must terminate at the platform, because the app serves plain HTTP. Infrastructure code (Terraform) is not included yet.
+**AWS Elastic Beanstalk, deployed from GitHub with CodePipeline.** `Procfile` starts Gunicorn, and `.ebextensions/options.config` sets the `/healthz` health check and `TRUSTED_PROXIES=1` for nginx on a single-instance environment. Use `2` if you add a load balancer. The step-by-step guide is in [docs/article.md](docs/article.md).
+
+**Anywhere else.** The `Dockerfile` builds a container that listens on port 8000, so it runs on any container platform. TLS must terminate at the platform, because the app serves plain HTTP.
 
 ## Limits
 
