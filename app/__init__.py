@@ -15,7 +15,8 @@ RATE_WINDOW = 60  # seconds
 
 def create_app() -> Flask:
     app = Flask(__name__)
-    app.config["MAX_CONTENT_LENGTH"] = 4096
+    # Room for pasted article text (up to 200,000 characters, at most 4 bytes each).
+    app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
 
     # Number of reverse proxies in front of the app (nginx on Elastic Beanstalk = 1).
     # Only then is X-Forwarded-For trusted for the client IP. Default 0: never trust it.
@@ -62,9 +63,17 @@ def create_app() -> Flask:
     def make_cloud():
         if limited(request.remote_addr or "unknown"):
             return jsonify(error="Too many requests. Please wait a minute."), 429
-        data = request.get_json(silent=True) or {}
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            data = {}
         try:
-            title, text = medium.get_article(data.get("url", ""))
+            if "text" in data:
+                title, text = "Pasted text", medium.pasted_text(data["text"])
+            else:
+                title, text = medium.get_article(data.get("url", ""))
+        except medium.FetchFailed as e:
+            # The link is fine but Medium wouldn't give us the text: offer the paste box.
+            return jsonify(error=str(e), can_paste=True), 400
         except medium.MediumError as e:
             return jsonify(error=str(e)), 400
         try:

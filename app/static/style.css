@@ -55,7 +55,7 @@ h1 { margin: 0 0 .75rem; font-size: clamp(1.8rem, 5vw, 3rem); font-weight: 650; 
 .lead { margin: 0 auto 1.75rem; max-width: 34rem; color: var(--muted); font-size: 1.05rem; }
 
 form { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; }
-input {
+input, textarea {
   flex: 1 1 320px;
   padding: .95rem 1.1rem;
   font: inherit;
@@ -66,8 +66,16 @@ input {
   outline: none;
   transition: border-color .2s, box-shadow .2s;
 }
-input::placeholder { color: rgba(0, 0, 0, .35); }
-input:focus { border-color: rgba(0, 0, 0, .5); box-shadow: 0 0 0 4px rgba(0, 0, 0, .06); }
+input::placeholder, textarea::placeholder { color: rgba(0, 0, 0, .35); }
+input:focus, textarea:focus { border-color: rgba(0, 0, 0, .5); box-shadow: 0 0 0 4px rgba(0, 0, 0, .06); }
+
+/* The paste box, shown when Medium can't be read or the visitor asks for it. */
+[hidden] { display: none !important; }
+#show-paste { margin-top: .5rem; }
+.paste { flex-direction: column; align-items: stretch; margin-top: 1rem; text-align: left; }
+.paste label { font-weight: 600; }
+.paste textarea { flex: none; min-height: 11rem; resize: vertical; line-height: 1.5; }
+.paste button { align-self: center; }
 
 button, .ghost {
   font: inherit;
@@ -103,5 +111,5 @@ figcaption { display: flex; flex-direction: column; align-items: center; gap: .8
 
 @media (prefers-reduced-motion: reduce) {
   .orb { animation: none; }
-  button, .ghost, input { transition: none; }
+  button, .ghost, input, textarea { transition: none; }
 }

@@ -6,7 +6,7 @@ Paste a public Medium article URL and get a cloud-shaped word cloud of its text.
 
 1. The browser posts the URL to `POST /api/cloud`.
 2. The server checks that the URL is an `https://*.medium.com` address that resolves to a public IP. It re-checks every redirect.
-3. It downloads the page (5 MB cap, 10 s timeout) and extracts the article text.
+3. It downloads the page (5 MB cap, 10 s timeout) and extracts the article text. If Medium refuses the page, it tries the RSS feed, then asks the visitor to paste the text.
 4. The `wordcloud` library renders the words into a cloud-shaped mask and returns a PNG as a data URL.
 
 Nothing is stored. There is no database and no disk writes.
@@ -45,6 +45,7 @@ docker run --rm -p 8000:8000 medium-wordcloud
 
 ## Limits
 
+- Medium refuses many requests from cloud servers (HTTP 403). When the article page is refused, the app reads the author's or publication's public RSS feed (`medium.com/feed/@author`), which only holds the most recent posts (about 10). If the post isn't there, the page offers a box to paste the article text.
 - Members-only (paywalled) articles return only the preview text.
 - Medium can change its page markup or block automated requests. Extraction looks at the `<article>` element and its headings, paragraphs, list items and quotes.
 - English stopwords only.
