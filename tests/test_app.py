@@ -67,6 +67,16 @@ def test_no_usable_words_returns_400(monkeypatch):
     assert r.status_code == 400
 
 
+def test_procfile_is_shell_safe():
+    # Elastic Beanstalk runs the Procfile through /bin/sh; parentheses break it.
+    from pathlib import Path
+    import wsgi
+
+    line = Path(__file__).resolve().parent.parent.joinpath("Procfile").read_text()
+    assert "(" not in line and "wsgi:application" in line
+    assert wsgi.application.test_client().get("/healthz").status_code == 200
+
+
 def test_rate_limit(monkeypatch):
     monkeypatch.setattr(medium, "get_article", lambda url: ("T", "a b c " * 50))
     c = create_app().test_client()
