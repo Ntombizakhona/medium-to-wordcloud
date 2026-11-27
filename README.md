@@ -2,6 +2,8 @@
 
 Paste a public Medium article URL and get a cloud-shaped word cloud of its text.
 
+📖 **Step-by-step guide:** [Build a Word Cloud Generator and Deploy It to AWS from GitHub](https://builder.aws.com/content/3Mg6Lh7AyXtD4emLATj4GDYbMO2/build-a-word-cloud-generator-and-deploy-it-to-aws-from-github) on AWS Builder Center.
+
 ## How it works
 
 1. The browser posts the URL to `POST /api/cloud`.
@@ -39,7 +41,7 @@ docker run --rm -p 8000:8000 medium-wordcloud
 
 ## Deploying
 
-**AWS Elastic Beanstalk, deployed from GitHub with CodePipeline.** `Procfile` starts Gunicorn, and `.ebextensions/options.config` sets the `/healthz` health check and `TRUSTED_PROXIES=1` for nginx on a single-instance environment. Use `2` if you add a load balancer.
+**AWS Elastic Beanstalk, deployed from GitHub with CodePipeline.** `Procfile` starts Gunicorn, and `.ebextensions/options.config` sets the `/healthz` health check and `TRUSTED_PROXIES=1` for nginx on a single-instance environment. Use `2` if you add a load balancer. The [step-by-step guide](https://builder.aws.com/content/3Mg6Lh7AyXtD4emLATj4GDYbMO2/build-a-word-cloud-generator-and-deploy-it-to-aws-from-github) walks through the console setup.
 
 **Anywhere else.** The `Dockerfile` builds a container that listens on port 8000, so it runs on any container platform. TLS must terminate at the platform, because the app serves plain HTTP.
 
