@@ -2,8 +2,6 @@
 
 Paste a public Medium article URL and get a cloud-shaped word cloud of its text.
 
-![Sample](docs/sample.png)
-
 ## How it works
 
 1. The browser posts the URL to `POST /api/cloud`.
@@ -41,7 +39,7 @@ docker run --rm -p 8000:8000 medium-wordcloud
 
 ## Deploying
 
-**AWS Elastic Beanstalk, deployed from GitHub with CodePipeline.** `Procfile` starts Gunicorn, and `.ebextensions/options.config` sets the `/healthz` health check and `TRUSTED_PROXIES=1` for nginx on a single-instance environment. Use `2` if you add a load balancer. The step-by-step guide is in [docs/article.md](docs/article.md).
+**AWS Elastic Beanstalk, deployed from GitHub with CodePipeline.** `Procfile` starts Gunicorn, and `.ebextensions/options.config` sets the `/healthz` health check and `TRUSTED_PROXIES=1` for nginx on a single-instance environment. Use `2` if you add a load balancer.
 
 **Anywhere else.** The `Dockerfile` builds a container that listens on port 8000, so it runs on any container platform. TLS must terminate at the platform, because the app serves plain HTTP.
 
@@ -50,7 +48,3 @@ docker run --rm -p 8000:8000 medium-wordcloud
 - Members-only (paywalled) articles return only the preview text.
 - Medium can change its page markup or block automated requests. Extraction looks at the `<article>` element and its headings, paragraphs, list items and quotes.
 - English stopwords only.
-
-## Article
-
-A write-up of the build is in [docs/article.md](docs/article.md).
